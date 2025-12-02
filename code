@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Courtroom of Calm</title>
+    <style>
+        :root {
+            --paper: #FDFBF7;
+            --wood: #8D6E63;
+            --wood-dark: #5D4037;
+            --gold: #D4AF37;
+            --text-main: #4E342E;
+            --text-light: #795548;
+            --red-stamp: #D32F2F;
+            --green-stamp: #388E3C;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background-color: var(--wood);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Texture Overlay --- */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.05;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            z-index: 50;
+        }
+
+        /* --- Header --- */
+        header {
+            background-color: var(--wood-dark);
+            color: var(--gold);
+            padding: 15px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            z-index: 10;
+            flex-shrink: 0;
+            border-bottom: 2px solid var(--gold);
+            position: relative;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: normal;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        header .subtitle {
+            font-size: 0.7rem;
+            opacity: 0.8;
+            font-family: sans-serif;
+            margin-top: 5px;
+        }
+
+        /* --- Main Content Area --- */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background-color: #EFEBE9; /* Wall color */
+            position: relative;
+        }
+
+        .view {
+            display: none;
+            max-width: 600px;
+            margin: 0 auto;
+            animation: fadeIn 0.4s ease-in-out;
+            padding-bottom: 80px; /* Space for nav */
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* --- Components --- */
+        .card {
+            background: var(--paper);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid #E0E0E0;
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20px;
+            right: 20px;
+            height: 1px;
+            background: rgba(0,0,0,0.05);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            margin-top: 0;
+            color: var(--wood-dark);
+        }
+
+        button {
+            background-color: var(--wood-dark);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+            font-family: sans-serif;
+            font-weight: bold;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            margin-top: 10px;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        }
+
+        button.secondary {
+            background-color: var(--gold);
+            color: var(--wood-dark);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* --- Courtroom Logic Styling --- */
+        .court-section {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        .prosecutor {
+            background-color: #FFEBEE;
+            border-left: 4px solid #EF5350;
+        }
+
+        .defense {
+            background-color: #E8F5E9;
+            border-left: 4px solid #66BB6A;
+        }
+
+        .judge {
+            background-color: #FFF8E1;
+            border: 2px solid var(--gold);
+            text-align: center;
+            font-style: italic;
+            font-size: 1.1rem;
+            margin-top: 20px;
+        }
+
+        .role-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+            font-family: sans-serif;
+        }
+
+        .stamp {
+            display: inline-block;
+            border: 3px solid var(--green-stamp);
+            color: var(--green-stamp);
+            padding: 5px 10px;
+            font-weight: bold;
+            font-family: sans-serif;
+            text-transform: uppercase;
+            transform: rotate(-5deg);
+            margin-top: 10px;
+            font-size: 1.2rem;
+            opacity: 0; 
+            animation: stampDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation-delay: 0.5s;
+        }
+
+        /* --- Evidence Board --- */
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .exhibit {
+            background-color: #FFF9C4; /* Post-it yellow */
+            padding: 15px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            transform: rotate(-2deg);
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            text-align: center;
+            position: relative;
+        }
+        .exhibit:nth-child(even) { transform: rotate(1deg); background-color: #E1BEE7; }
+        .exhibit:nth-child(3) { transform: rotate(3deg); background-color: #C8E6C9; }
+        .exhibit:nth-child(4) { transform: rotate(-1deg); background-color: #B3E5FC; }
+
+        .pin {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #D32F2F;
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* --- Breathing --- */
+        .breathing-circle {
+            width: 150px;
+            height: 150px;
+            background-color: #B2DFDB;
+            border-radius: 50%;
+            margin: 40px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: var(--wood-dark);
+            font-weight: bold;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .breathing-circle::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid #80CBC4;
+            animation: breathe 12s infinite ease-in-out;
+        }
+
+        .breathing-text {
+            animation: textGuide 12s infinite;
+        }
+
+        /* --- Input --- */
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--wood);
+            border-radius: 4px;
+            font-family: inherit;
+            margin-bottom: 10px;
+            resize: none;
+            height: 80px;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* --- Bottom Nav --- */
+        nav {
+            background-color: #FFF;
+            border-top: 1px solid #CCC;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            z-index: 100;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.7rem;
+            color: var(--text-light);
+            text-decoration: none;
+            background: none;
+            border: none;
+            font-family: sans-serif;
+            width: 20%;
+        }
+
+        .nav-item.active {
+            color: var(--wood-dark);
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            font-size: 1.5rem;
+            margin-bottom: 2px;
+        }
+
+        /* --- Confetti --- */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes stampDown { 
+            0% { opacity: 0; transform: scale(2) rotate(-5deg); } 
+            70% { opacity: 1; transform: scale(0.9) rotate(-5deg); }
+            100% { opacity: 1; transform: scale(1) rotate(-5deg); } 
+        }
+        
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            40% { transform: scale(1.4); opacity: 0.8; }
+            50% { transform: scale(1.4); opacity: 0.8; } /* Hold */
+            90% { transform: scale(1); opacity: 0.5; }
+        }
+
+        /* --- Hidden Helpers --- */
+        .hidden { display: none; }
+
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+
+    <header>
+        <h1>⚖️ Courtroom of Calm</h1>
+        <div class="subtitle">Presiding Judge: Serenity</div>
+    </header>
+
+    <main>
+        <!-- HOME / CASE GENERATOR -->
+        <section id="view-home" class="view active">
+            <div class="card" style="text-align: center;">
+                <h2>Current Session</h2>
+                <p>Is the defendant (Your Anxiety) making false claims again?</p>
+                <div style="font-size: 4rem; margin: 20px 0;">🏛️</div>
+                <button onclick="openRandomCase()">Open New Case</button>
+            </div>
+
+            <div id="case-display" class="hidden">
+                <div class="card">
+                    <h3 id="case-title" style="text-align: center; color: var(--wood-dark); margin-top:0;"></h3>
+                    
+                    <div class="court-section prosecutor">
+                        <span class="role-title">🔥 Prosecutor Anxiety</span>
+                        <span id="case-pros"></span>
+                    </div>
+
+                    <div class="court-section defense">
+                        <span class="role-title">🛡️ Defense Counsel Confidence</span>
+                        <span id="case-def"></span>
+                    </div>
+
+                    <div class="court-section judge">
+                        <span class="role-title">⚖️ Judge Serenity's Verdict</span>
+                        <span id="case-verdict"></span>
+                        <br>
+                        <div class="stamp">CASE DISMISSED</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SUBMIT OWN CASE (AI POWERED) -->
+        <section id="view-custom" class="view">
+            <div class="card">
+                <h2>Submit a Motion (AI Powered)</h2>
+                <p>Type exactly what Prosecutor Anxiety is telling you right now.</p>
+                <textarea id="user-fear" placeholder="E.g., I feel like I'm forgetting everything..."></textarea>
+                <button class="secondary" id="ai-submit-btn" onclick="submitUserCaseAI()">Submit to Court</button>
+            </div>
+
+            <div id="custom-verdict" class="hidden card">
+                <div class="court-section defense">
+                    <span class="role-title">🛡️ Defense Counsel Confidence</span>
+                    <p id="ai-defense-text">Objection! This claim is based on feelings, not facts.</p>
+                </div>
+                <div class="court-section judge">
+                    <span class="role-title">⚖️ Judge Serenity's Verdict</span>
+                    <p id="ai-judge-text">The court finds no evidence to support this fear.</p>
+                    <div class="stamp">OBJECTION SUSTAINED</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EVIDENCE BOARD -->
+        <section id="view-evidence" class="view">
+            <div class="card">
+                <h2>📂 Exhibit A: The Facts</h2>
+                <p>The court acknowledges the following undeniable evidence of competence:</p>
+                <div class="evidence-grid">
+                    <div class="exhibit">
+                        <div class="pin"></div>
+                        <strong>Avg Score</strong><br>
+                        <span style="font-size: 1.5rem; color: #D81B60;">85%</span><br>
+                        (High of 90%!)
+                    </div>
+                    <div class="exhibit">
+                        <div class="pin"></div>
+                        <strong>Knowledge</strong><br>
+                        <span style="font-size: 0.9rem;">Syllabus is<br>Completed</span>
+                    </div>
+                    <div class="exhibit">
+                        <div class="pin"></div>
+                        <strong>Intelligence</strong><br>
+                        "She knows everything."<br>
+                        - Expert Witness
+                    </div>
+                    <div class="exhibit">
+                        <div class="pin"></div>
+                        <strong>Resilience</strong><br>
+                        Overcame 100% of bad days.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BREATHING -->
+        <section id="view-breathe" class="view">
+            <div class="card" style="text-align: center;">
+                <h2>Court Recess</h2>
+                <p>The court is in recess. Please approach the bench and breathe.</p>
+                <div class="breathing-circle">
+                    <span id="breath-text">Breathe</span>
+                </div>
+                <p style="font-size: 0.8rem; opacity: 0.7;">Follow the circle. Inhale as it grows, exhale as it shrinks.</p>
+            </div>
+        </section>
+
+        <!-- RACHIT'S NOTES -->
+        <section id="view-love" class="view">
+            <div class="card">
+                <h2>💌 Amicus Curiae Brief</h2>
+                <div class="subtitle" style="margin-bottom: 15px;">Submission from: Rachit (Love Lawyer)</div>
+                <div id="rachit-note" style="font-family: 'Brush Script MT', cursive; font-size: 1.5rem; text-align: center; color: var(--wood-dark); min-height: 100px; display: flex; align-items: center; justify-content: center;">
+                    "You are the smartest person I know."
+                </div>
+                <button class="secondary" onclick="nextNote()">Read Next Submission</button>
+            </div>
+        </section>
+    </main>
+
+    <nav>
+        <button class="nav-item active" onclick="switchTab('view-home', this)">
+            <span class="nav-icon">⚖️</span>
+            Cases
+        </button>
+        <button class="nav-item" onclick="switchTab('view-custom', this)">
+            <span class="nav-icon">✍️</span>
+            My Case
+        </button>
+        <button class="nav-item" onclick="switchTab('view-evidence', this)">
+            <span class="nav-icon">📊</span>
+            Facts
+        </button>
+        <button class="nav-item" onclick="switchTab('view-breathe', this)">
+            <span class="nav-icon">🧘‍♀️</span>
+            Recess
+        </button>
+        <button class="nav-item" onclick="switchTab('view-love', this)">
+            <span class="nav-icon">❤️</span>
+            Rachit
+        </button>
+    </nav>
+
+    <script>
+        // --- DATA: THE CASES ---
+        const cases = [
+            {
+                title: 'State vs. "I Will Fail This Exam"',
+                pros: "The defendant feels panic, therefore failure is inevitable!",
+                def: "Feelings are not facts. The defendant has an 85% average and has hit 90%. She does not fail.",
+                judge: "The court relies on data. The data says you are excellent. Case dismissed."
+            },
+            {
+                title: 'State vs. "I’m Not Prepared Enough"',
+                pros: "There is still so much to read! She can't possibly know it all!",
+                def: "The syllabus is mostly done. She knows the material. Perfection is not required for distinction.",
+                judge: "You have done the work. The court acknowledges your preparation."
+            },
+            {
+                title: 'State vs. "Everyone is Ahead of Me"',
+                pros: "Look at everyone else studying! They are winning!",
+                def: "Objection! Relevancy? Their journey does not impact my client's capacity to write brilliant answers.",
+                judge: "Comparison is the thief of joy and is inadmissible in this court. Focus on your own paper."
+            },
+            {
+                title: 'State vs. "Health Issues Ruined Progress"',
+                pros: "She was sick! Time was lost! The semester is doomed!",
+                def: "The defendant prioritized recovery. A rested brain functions better. She is resilient.",
+                judge: "Health is wealth. You made the right call. The court grants an extension of grace."
+            },
+            {
+                title: 'State vs. "My Bad Days Ruined Everything"',
+                pros: "Two days were wasted! The momentum is gone!",
+                def: "Two days is 1% of the semester. 99% of her knowledge is still intact in her brilliant mind.",
+                judge: "De minimis non curat lex (The law does not concern itself with trifles). Two days changes nothing."
+            },
+            {
+                title: 'State vs. "I’ve Forgotten Everything"',
+                pros: "Her mind is blank! It's all gone!",
+                def: "It's not gone, it's filed away. Adrenaline during the exam will unlock the cabinet.",
+                judge: "The information is in evidence storage. It will be retrieved when the exam begins."
+            },
+            {
+                title: 'State vs. "My Bad Mood = Bad Results"',
+                pros: "She is grumpy, so she will fail.",
+                def: "My client is a professional. She can write logical arguments even while grumpy.",
+                judge: "Mood is temporary; Intelligence is permanent. Proceed."
+            },
+            {
+                title: 'State vs. "Everyone Else is More Prepared"',
+                pros: "They are highlighting more books than her!",
+                def: "Highlighting is not learning. My client studies smart, not just hard.",
+                judge: "Hearsay. Focus on your own brief."
+            },
+            {
+                title: 'State vs. "If I Don’t Study Perfectly, I Fail"',
+                pros: "She missed a topic! It's over!",
+                def: "The passing criteria is not 100%. She can miss a topic and still top the class with her 90% skills.",
+                judge: "The standard is 'Reasonable Competence', which you exceed. Overruled."
+            },
+            {
+                title: 'State vs. "Two Unproductive Days"',
+                pros: "She watched Netflix instead of reading!",
+                def: "It was a necessary mental reboot. The brain needs downtime to consolidate memory.",
+                judge: "Rest is a valid legal strategy. Proceed."
+            },
+            {
+                title: 'State vs. "I’m Not Smart Enough"',
+                pros: "This subject is too hard for her.",
+                def: "Res ipsa loquitur (The thing speaks for itself). Her past scores (90%!) prove she is brilliant.",
+                judge: "The evidence of high intelligence is overwhelming. Objection denied."
+            },
+            {
+                title: 'State vs. "If I’m Not 100% Healthy, I Can’t Perform"',
+                pros: "She has a headache. She can't think.",
+                def: "She has scored well while sick before. Her 'sick mode' is better than most people's 'best mode'.",
+                judge: "Your baseline is excellent. Do your best, that is enough."
+            },
+            {
+                title: 'State vs. "I’m Running Out of Time"',
+                pros: "The clock is ticking! Panic!",
+                def: "There is enough time for what matters. Rushing causes errors; steady pacing wins.",
+                judge: "Motion for calmness granted. Take it one hour at a time."
+            },
+            {
+                title: 'State vs. "This Exam Defines My Future"',
+                pros: "If she fails, her life is over!",
+                def: "Objection! Inflammatory and false. One paper is just paper. Her talent defines her future.",
+                judge: "Sustained. You are more than your grades."
+            }
+        ];
+
+        const rachitNotes = [
+            "I've seen you study. You are a machine. You got this.",
+            "Remember that 90% score? That was YOU.",
+            "I love you more than any exam score.",
+            "Take a deep breath. I'm proud of you already.",
+            "You are going to make an amazing lawyer.",
+            "Just do your best, that's all I ask.",
+            "Sending you a massive virtual hug right now.",
+            "Your brain is beautiful, even when it's anxious."
+        ];
+
+        // --- FUNCTIONS ---
+
+        function switchTab(viewId, btnElement) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+            document.querySelector('main').scrollTop = 0;
+        }
+
+        function openRandomCase() {
+            const caseDisplay = document.getElementById('case-display');
+            const randomCase = cases[Math.floor(Math.random() * cases.length)];
+
+            caseDisplay.classList.add('hidden');
+            
+            setTimeout(() => {
+                document.getElementById('case-title').textContent = randomCase.title;
+                document.getElementById('case-pros').textContent = randomCase.pros;
+                document.getElementById('case-def').textContent = randomCase.def;
+                document.getElementById('case-verdict').textContent = randomCase.judge;
+                
+                caseDisplay.classList.remove('hidden');
+                triggerConfetti(); // Celebrate dismissing the case
+                
+                const stamp = document.querySelector('.stamp');
+                stamp.style.animation = 'none';
+                stamp.offsetHeight; 
+                stamp.style.animation = 'stampDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 0.5s';
+            }, 100);
+        }
+
+        // --- AI LOGIC ---
+        async function submitUserCaseAI() {
+            const input = document.getElementById('user-fear');
+            const btn = document.getElementById('ai-submit-btn');
+            const resultSection = document.getElementById('custom-verdict');
+            
+            const userFear = input.value.trim();
+
+            if (userFear === "") {
+                alert("Please state your objection (fear) first!");
+                return;
+            }
+
+            // UI: Loading State
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-spinner"></span>Deliberating...';
+            resultSection.classList.add('hidden');
+
+            const apiKey = "AIzaSyAuPVsyxB1jWIKVWwZ3-uaAhXos0X_bmM4"; // Key added
+            const prompt = `
+                You are a comforting, cute app for a law student named "She" (or "My Client") who has anxiety.
+                She is smart, has a 85% average, scored 90% in some subjects, and has studied most of the syllabus.
+                
+                Her fear is: "${userFear}".
+                
+                Act as "Defense Counsel Confidence" (logical, supportive, factual rebuttal).
+                Act as "Judge Serenity" (calm, final comforting verdict).
+                
+                Return ONLY a JSON object: { "defense": "text", "judge": "text" }
+            `;
+
+            try {
+                // Try to use Gemini API
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                if (!response.ok) throw new Error("API Error");
+
+                const data = await response.json();
+                const text = data.candidates[0].content.parts[0].text;
+                
+                // Parse JSON from markdown block if necessary
+                const jsonStr = text.replace(/```json|```/g, '').trim();
+                const result = JSON.parse(jsonStr);
+
+                document.getElementById('ai-defense-text').textContent = result.defense;
+                document.getElementById('ai-judge-text').textContent = result.judge;
+
+            } catch (error) {
+                console.log("AI Failed or No Key, using fallback logic.");
+                // Fallback Logic if API fails (or no key provided)
+                const fallbacks = [
+                    { d: "Objection! This is fear speaking, not logic. My client is averaging 85% and knows her syllabus.", j: "The court finds your preparation sufficient. Trust your brain." },
+                    { d: "This claim is speculative. The evidence shows you are smart, capable, and well-prepared.", j: "We do not convict on 'what ifs'. You are safe." },
+                    { d: "My client has studied the syllabus. One moment of doubt does not erase months of work.", j: "Sustained. You are ready. Breathe." }
+                ];
+                const fb = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+                document.getElementById('ai-defense-text').textContent = fb.d;
+                document.getElementById('ai-judge-text').textContent = fb.j;
+            }
+
+            // UI: Show Result
+            resultSection.classList.remove('hidden');
+            triggerConfetti();
+            btn.disabled = false;
+            btn.innerHTML = 'Submit to Court';
+            input.value = ""; // Clear input
+        }
+
+
+        function nextNote() {
+            const noteContainer = document.getElementById('rachit-note');
+            const randomNote = rachitNotes[Math.floor(Math.random() * rachitNotes.length)];
+            
+            noteContainer.style.opacity = 0;
+            
+            setTimeout(() => {
+                noteContainer.textContent = `"${randomNote}"`;
+                noteContainer.style.opacity = 1;
+            }, 300);
+        }
+
+        // --- SIMPLE CONFETTI ---
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#D4AF37', '#8D6E63', '#EF5350', '#66BB6A', '#FFF'];
+
+            for(let i=0; i<60; i++) {
+                particles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2,
+                    vx: (Math.random() - 0.5) * 15,
+                    vy: (Math.random() - 0.5) * 15,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 100
+                });
+            }
+
+            function animateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+                particles.forEach(p => {
+                    if(p.life > 0) {
+                        active = true;
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.2; // gravity
+                        p.life -= 2;
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(p.x, p.y, 6, 6);
+                    }
+                });
+                if(active) requestAnimationFrame(animateConfetti);
+            }
+            animateConfetti();
+        }
+
+        // --- BREATHING LOGIC ---
+        const breathText = document.getElementById('breath-text');
+        setInterval(() => {}, 4000); // Placeholder for future logic
+
+    </script>
+</body>
+</html>
